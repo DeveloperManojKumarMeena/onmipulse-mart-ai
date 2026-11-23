@@ -1,0 +1,55 @@
+
+# ========================================
+# OmniPulse AI - Auth Service
+# Node.js + Express + MongoDB
+# ========================================
+
+# Dependencies
+node_modules/
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test Coverage
+coverage/
+.nyc_output/
+
+# Build & Distribution
+dist/
+build/
+.tmp/
+temp/
+.cache/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local Database Files
+*.sqlite
+*.sqlite3
+
+# Temporary Files
+*.tmp
+*.temp
+
+# Process Files
+*.pid
+*.pid.lock
