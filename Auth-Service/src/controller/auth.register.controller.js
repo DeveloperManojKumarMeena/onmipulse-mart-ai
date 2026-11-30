@@ -1,6 +1,9 @@
 const userModel = require("../model/user.model");
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
+const redis = require('../db/redis')
+
+
 
 const registerFnc = async (req, res) => {
     try {
@@ -57,24 +60,24 @@ const registerFnc = async (req, res) => {
 
 const loginFnc = async (req, res) => {
     try {
-        const{userName,email,password}=req.body;
+        const { userName, email, password } = req.body;
 
-        const isUserExists= await userModel.findOne({$or:[{userName},{email}]}).select("+password")
+        const isUserExists = await userModel.findOne({ $or: [{ userName }, { email }] }).select("+password")
 
-        if(!isUserExists){
-            return res.status(404).json({message:'user not found please check username and email'})
+        if (!isUserExists) {
+            return res.status(404).json({ message: 'user not found please check username and email' })
         }
 
-        const isPasswordMatch = await bcrypt.compare(password,isUserExists.password)
+        const isPasswordMatch = await bcrypt.compare(password, isUserExists.password)
 
-        if(!isPasswordMatch){
+        if (!isPasswordMatch) {
             return res.status(401).json({
                 success: false,
-                message:"Invalid password please check"
+                message: "Invalid password please check"
             })
         }
 
-        isUserExists.password=null;
+        isUserExists.password = null;
 
         const token = jwt.sign({
             id: isUserExists._id,
@@ -89,9 +92,9 @@ const loginFnc = async (req, res) => {
             maxAge: 24 * 60 * 60 * 1000
         })
 
-       return res.status(200).json({
-            success:true,
-            message:"user Login successfully",
+        return res.status(200).json({
+            success: true,
+            message: "user Login successfully",
             user: isUserExists
         })
 
@@ -100,4 +103,36 @@ const loginFnc = async (req, res) => {
     }
 }
 
-module.exports = { registerFnc,loginFnc}
+const getProfileFnc = async (req, res) => {
+
+
+    const userInfo = await userModel.findOne({ _id: req.user.id });
+
+
+
+    res.status(201).json({
+        Message: "user Info Fetch Success",
+        userInfo: userInfo
+    })
+}
+
+const logoutUserFnc = async (req, res) => {
+    const token = req.cookies.token;
+
+    if (token) {
+        await redis.set(`blacklist: ${token}`, 'true', 'EX', 24 * 60 * 60);
+    }
+
+    res.clearCookie('token', {
+        httpOnly: true,
+        secure: true,
+
+    });
+
+    return res.status(200).json({ message: "Logged out successfully" });
+
+}
+
+
+
+module.exports = { registerFnc, loginFnc, getProfileFnc, logoutUserFnc }
