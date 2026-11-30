@@ -55,4 +55,49 @@ const registerFnc = async (req, res) => {
 
 }
 
-module.exports = { registerFnc }
+const loginFnc = async (req, res) => {
+    try {
+        const{userName,email,password}=req.body;
+
+        const isUserExists= await userModel.findOne({$or:[{userName},{email}]}).select("+password")
+
+        if(!isUserExists){
+            return res.status(404).json({message:'user not found please check username and email'})
+        }
+
+        const isPasswordMatch = await bcrypt.compare(password,isUserExists.password)
+
+        if(!isPasswordMatch){
+            return res.status(401).json({
+                success: false,
+                message:"Invalid password please check"
+            })
+        }
+
+        isUserExists.password=null;
+
+        const token = jwt.sign({
+            id: isUserExists._id,
+            userName: isUserExists.userName,
+            email: isUserExists.email,
+            role: isUserExists.role
+        }, process.env.JWT_SECRET, { expiresIn: '1d' });
+
+        res.cookie("token", token, {
+            httpOnly: true,
+            secure: true,
+            maxAge: 24 * 60 * 60 * 1000
+        })
+
+       return res.status(200).json({
+            success:true,
+            message:"user Login successfully",
+            user: isUserExists
+        })
+
+    } catch (error) {
+        console.log(`Hey bro it's error from catch part in loginFnc and error is ${error}`)
+    }
+}
+
+module.exports = { registerFnc,loginFnc}
