@@ -107,3 +107,13 @@ auth-service/
 ├── .env.example         # एनवायरनमेंट वेरिएबल्स टेम्पलेट
 ├── package.json
 └── README.md
+
+## Running Tests Safely
+
+Run the auth API tests from this service directory:
+
+```sh
+npm test
+```
+
+The Jest suite uses an in-memory user-model test double and a mocked Redis client. It does not load `.env`, start `server.js`, or connect to MongoDB or Redis, so the configured application databases cannot be changed by tests.
