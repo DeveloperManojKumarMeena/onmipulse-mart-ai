@@ -27,6 +27,10 @@ const productSchema = new mongoose.Schema({
         }]
 })
 
+productSchema.index({ title:'text', description:'text' });
+
 const productModel =  mongoose.model("Products",productSchema);
+
+
 
 module.exports = productModel;

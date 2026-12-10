@@ -38,12 +38,20 @@ const uploadProductFnc = async (req, res, next) => {
 
         const images = await uploadFileFnc(req.files);
 
-        return res.status(201).json({
-            message: "Images uploaded successfully",
-            images
-        });
+        req.imageData = images;
+       
+        next()
 
     } catch (error) {
+        
+    console.log({
+        message: error.message,
+        code: error.code,
+        url: error.config?.url,
+        method: error.config?.method,
+        status: error.response?.status,
+        cause: error.cause?.message
+    });
         next(error);
     }
 };
