@@ -11,8 +11,13 @@ const routes = express();
 
 routes.post('/addProduct',createAuthMiddleware(["admin","seller"]), upload.array("images", 5),uploadProductFnc,validateAddProduct,ProductController.addProductFnc)
 
-routes.get('/products',ProductController.getProductFnc)
-
 routes.get('/products/:id',ProductController.getProductByIdFnc)
 
+routes.get('/products',ProductController.getProductFnc,)
+
+routes.patch('/updateProduct/:id',createAuthMiddleware(["admin","seller"]),ProductController.updateProductFnc)
+
+routes.delete('/deleteProduct/:id',createAuthMiddleware(["admin","seller"]),ProductController.deleteProductFnc)
+
+routes.get('/sellerAllProducts',createAuthMiddleware(["admin","seller"]),ProductController.sellerAllProductFnc)
 module.exports=routes;

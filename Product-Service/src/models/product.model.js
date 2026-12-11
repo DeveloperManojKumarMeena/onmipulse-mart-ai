@@ -18,6 +18,12 @@ const productSchema = new mongoose.Schema({
             enum: ['USD', 'INR'],
             default: 'INR'
         }
+    }, 
+    seller: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        immutable: true
     },
     images: [
         {
