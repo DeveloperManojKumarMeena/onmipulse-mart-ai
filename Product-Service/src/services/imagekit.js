@@ -56,4 +56,8 @@ const uploadProductFnc = async (req, res, next) => {
     }
 };
 
-module.exports = { uploadFileFnc,uploadProductFnc };
+const deleteImageFnc = async(images)=>{
+    console.log(images)
+}
+
+module.exports = { uploadFileFnc,uploadProductFnc ,deleteImageFnc};

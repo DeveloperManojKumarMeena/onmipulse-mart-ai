@@ -21,7 +21,7 @@ const authMiddleware = async (req, res, next) => {
             `blacklist: ${token}`
         );
 
-        console.log(`isBlacklisted: ${isBlacklisted}`); // Log the value of isBlacklisted
+        console.log(`isBlacklisted:${isBlacklisted}`); 
 
         if (isBlacklisted) {
             return res.status(401).json({
