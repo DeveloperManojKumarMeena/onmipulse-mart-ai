@@ -1,5 +1,6 @@
 const { default: mongoose } = require("mongoose");
-const productModel = require("../models/product.model")
+const productModel = require("../models/product.model");
+const { deleteImages } = require("../services/imagekit");
 
 const addProductFnc = async (req, res) => {
     const productImages = req.imageData
@@ -127,47 +128,57 @@ const updateProductFnc = async (req, res) => {
 }
 
 const deleteProductFnc = async (req, res) => {
-    const { id } = req.params;
-    const user = req.user;
+    try {
+        const { id } = req.params;
+        const user = req.user;
 
-    const product = await productModel.findById(id)
+        const product = await productModel.findById(id)
 
-    if (!product) {
-        return res.status(402).json({
-            message: "product not found"
-        })
-    } else if (product.seller.equals(user.id)) {
-        const deleteProduct = await productModel.findOneAndDelete({
-            _id: id,
-            seller: user.id
-        });
+        if (!product) {
+            return res.status(402).json({
+                message: "product not found"
+            })
+        } else if (product.seller.equals(user.id)) {
+           const deleteProduct = await productModel.findOneAndDelete({
+                _id: id,
+                seller: user.id
+            });
+            
+            const deleteImage = await deleteImages(product.images.map(i => i.id))
 
-        return res.status(200).json({
-            message: 'Product deleted success',
-            deleteProduct
-        })
-    } else {
-        return res.status(401).json({
-            message: "UnAothorise Request"
+            return res.status(200).json({
+                message: 'Product deleted success',
+                deleteImage,
+                deleteProduct
+            })
+        } else {
+            return res.status(401).json({
+                message: "UnAothorise Request"
+            })
+        }
+    } catch (error) {
+        res.status(401).json({
+            message:"this error from delete product function",
+            error
         })
     }
 }
 
-const sellerAllProductFnc =async(req,res)=>{
+const sellerAllProductFnc = async (req, res) => {
     const seller = req.user;
 
-    const allProducts = await productModel.find({ seller: seller.id})
+    const allProducts = await productModel.find({ seller: seller.id })
 
-    if(!allProducts.length){
+    if (!allProducts.length) {
         return res.status(402).json({
-            message:"You not have any product"
+            message: "You not have any product"
         })
-    }else{
+    } else {
         return res.status(200).json({
-            message:"All products fetch success",
+            message: "All products fetch success",
             allProducts
         })
     }
 }
 
-module.exports = { addProductFnc, getProductFnc, getProductByIdFnc, updateProductFnc, deleteProductFnc ,sellerAllProductFnc}
+module.exports = { addProductFnc, getProductFnc, getProductByIdFnc, updateProductFnc, deleteProductFnc, sellerAllProductFnc }

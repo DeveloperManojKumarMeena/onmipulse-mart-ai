@@ -56,8 +56,23 @@ const uploadProductFnc = async (req, res, next) => {
     }
 };
 
-const deleteImageFnc = async(images)=>{
-    console.log(images)
-}
+const deleteImages = async (fileIds) => {
+    try {
+        console.log(`fileIds : ${fileIds}`)
+        if (!Array.isArray(fileIds) || fileIds.length === 0) {
+            throw new Error("Valid fileIds array is required");
+        }
 
-module.exports = { uploadFileFnc,uploadProductFnc ,deleteImageFnc};
+        const result = await imagekit.bulkDeleteFiles(fileIds);
+
+        return result;
+
+    } catch (error) {
+
+        console.error("ImageKit deletion error:", error.message);
+
+        throw error;
+    }
+};
+
+module.exports = { uploadFileFnc,uploadProductFnc ,deleteImages};
