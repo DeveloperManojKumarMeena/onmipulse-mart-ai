@@ -18,7 +18,7 @@ const productSchema = new mongoose.Schema({
             enum: ['USD', 'INR'],
             default: 'INR'
         }
-    }, 
+    }, stock: { type: Number, default: 0, min: 0 ,required: true},
     seller: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
@@ -33,9 +33,9 @@ const productSchema = new mongoose.Schema({
         }]
 })
 
-productSchema.index({ title:'text', description:'text' });
+productSchema.index({ title: 'text', description: 'text' });
 
-const productModel =  mongoose.model("Products",productSchema);
+const productModel = mongoose.model("Products", productSchema);
 
 
 

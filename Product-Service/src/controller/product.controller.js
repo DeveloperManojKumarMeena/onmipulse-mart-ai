@@ -18,6 +18,7 @@ const addProductFnc = async (req, res) => {
         title: productInfo.title,
         description: productInfo.description,
         price: productInfo.price,
+        stock: productInfo.stock,
         seller: req.user.id,
         images: filterImage
 
@@ -32,6 +33,7 @@ const addProductFnc = async (req, res) => {
 
 const getProductFnc = async (req, res) => {
     const { q, maxprice, minprice, skip = 0, limit = 20 } = req.query;
+
 
     const filter = {}
 
@@ -67,65 +69,152 @@ const getProductFnc = async (req, res) => {
 }
 
 const getProductByIdFnc = async (req, res) => {
-    const { id } = req.params;
-    console.log(id)
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-        return res.status(400).json({ message: "Invalid Product Id" })
-    }
+    try {
+        const { id } = req.params;
 
-    const product = await productModel.findById(id);
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: "Invalid Product Id" })
+        }
 
-    if (!product) {
-        return res.status(402).json({
-            message: "product not found"
+        const product = await productModel.findById(id);
+
+        if (!product) {
+            return res.status(402).json({
+                message: "product not found"
+            })
+        }
+
+        return res.status(200).json({
+            message: "product fetch success",
+            product
+        })
+    } catch (error) {
+        res.status(401).json({
+            message: "GetProductFnc gave error",
+            error
         })
     }
 
-    return res.status(200).json({
-        message: "product fetch success",
-        product
-    })
+
+}
+const getBluckProductFnc = async (req, res) => {
+    try {
+        const { idArray } = req.body;
+
+        if (Array.isArray(idArray)) {
+            const product = await productModel.find({ _id: { $in: idArray } })
+            return res.status(200).json({
+                message: "product fetch success",
+                product
+            })
+        } else {
+            res.status(404).json({
+                message: "send a vaild  produc idArray fild and it's an array"
+            })
+        }
+
+    } catch (error) {
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                message: "Invalid product ID"
+            });
+        }
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+
+    }
 }
 
 const updateProductFnc = async (req, res) => {
-    const { id } = req.params;
-    const { title, description, price: { amount, currency } } = req.body;
-    const user = req.user;
-    const product = await productModel.findById(id)
+    try {
+        const { id } = req.params;
+        const { title, description, price, stock } = req.body;
+        const user = req.user;
 
-    if (!product) {
-        return res.status(402).json({
-            message: "product not found"
-        })
-    } else if (product.seller.equals(user.id)) {
+        const product = await productModel.findById(id);
+
+        if (!product) {
+            return res.status(404).json({
+                message: "Product not found"
+            });
+        }
+
+        if (!product.seller.equals(user.id)) {
+            return res.status(403).json({
+                message: "You are not authorized to update this product"
+            });
+        }
+
+        const updateData = {};
+
+        if (title !== undefined) {
+            updateData.title = title;
+        }
+
+        if (description !== undefined) {
+            updateData.description = description;
+        }
+
+        if (price?.amount !== undefined) {
+            updateData["price.amount"] = price.amount;
+        }
+
+        if (price?.currency !== undefined) {
+            updateData["price.currency"] = price.currency;
+        }
+
+        if (stock !== undefined) {
+            updateData.stock = stock;
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                message: "No fields provided for update"
+            });
+        }
 
         const updated = await productModel.findOneAndUpdate(
             { _id: id, seller: user.id },
-            {
-                $set: {
-                    title,
-                    description,
-                    price: { amount, currency }
-                }
-            },
+            { $set: updateData },
             {
                 new: true,
                 runValidators: true
             }
         );
 
-        return res.status(200).json({
-            message: "product update success",
-            seller: user.id,
-            productseller: product.seller,
-            updated
-        })
-    }
+        if (!updated) {
+            return res.status(404).json({
+                message: "Product no longer available"
+            });
+        }
 
-    return res.status(400).json({
-        message: "Invalide user request",
-    })
-}
+        return res.status(200).json({
+            message: "Product updated successfully",
+            updated
+        });
+
+    } catch (error) {
+
+        if (
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Internal server error"
+        });
+    }
+};
 
 const deleteProductFnc = async (req, res) => {
     try {
@@ -139,11 +228,11 @@ const deleteProductFnc = async (req, res) => {
                 message: "product not found"
             })
         } else if (product.seller.equals(user.id)) {
-           const deleteProduct = await productModel.findOneAndDelete({
+            const deleteProduct = await productModel.findOneAndDelete({
                 _id: id,
                 seller: user.id
             });
-            
+
             const deleteImage = await deleteImages(product.images.map(i => i.id))
 
             return res.status(200).json({
@@ -158,7 +247,7 @@ const deleteProductFnc = async (req, res) => {
         }
     } catch (error) {
         res.status(401).json({
-            message:"this error from delete product function",
+            message: "this error from delete product function",
             error
         })
     }
@@ -181,4 +270,4 @@ const sellerAllProductFnc = async (req, res) => {
     }
 }
 
-module.exports = { addProductFnc, getProductFnc, getProductByIdFnc, updateProductFnc, deleteProductFnc, sellerAllProductFnc }
+module.exports = { addProductFnc, getProductFnc, getProductByIdFnc, updateProductFnc, deleteProductFnc, sellerAllProductFnc, getBluckProductFnc }

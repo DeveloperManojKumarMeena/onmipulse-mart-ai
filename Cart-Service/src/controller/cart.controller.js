@@ -37,6 +37,8 @@ const GetCartFnc = async (req, res) => {
     try {
         const user = req.user;
 
+       
+
         const cart = await cartModel.findOne({ user: user.id })
 
         if (!cart) {
@@ -51,6 +53,7 @@ const GetCartFnc = async (req, res) => {
             cart,
             totalItems: total
         })
+        console.log(cart)
 
     } catch (error) {
         res.status(400).json({

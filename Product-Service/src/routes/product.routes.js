@@ -13,6 +13,8 @@ routes.post('/addProduct',createAuthMiddleware(["admin","seller"]), upload.array
 
 routes.get('/products/:id',ProductController.getProductByIdFnc)
 
+routes.post('/products',ProductController.getBluckProductFnc)
+
 routes.get('/products',ProductController.getProductFnc,)
 
 routes.patch('/updateProduct/:id',createAuthMiddleware(["admin","seller"]),ProductController.updateProductFnc)

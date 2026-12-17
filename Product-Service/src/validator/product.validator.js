@@ -34,6 +34,9 @@ const validateAddProduct = [
         .optional()
         .isString()
         .withMessage("Description must be a string."),
+    body("stock")
+        .isInt({ min: 0 })
+        .withMessage("Stock must be a non-negative integer."),
     body("price")
         .customSanitizer(normalizePrice)
         .custom((price) => {
