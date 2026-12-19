@@ -28,6 +28,7 @@ const orderSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     required: true,
   },
+
   items: [{
     product: {
       type: mongoose.Schema.Types.ObjectId,
@@ -35,6 +36,10 @@ const orderSchema = new mongoose.Schema({
     },
     title: {
       type: String,
+      required: true
+    },
+    seller: {
+      type: mongoose.Schema.Types.ObjectId,
       required: true
     },
     quantity: {

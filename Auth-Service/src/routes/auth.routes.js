@@ -14,6 +14,19 @@ routes.get('/me',authMiddleware,getProfileFnc)
 
 routes.get('/logout',logoutUserFnc)
 
+routes.get('/test', (req, res) => {
+   res.cookie("test_cookie", "hello", {
+        httpOnly: true,
+        secure: false,
+        path: "/",
+        maxAge: 60 * 60 * 1000
+    });
+
+    res.status(200).json({
+        message: "Test cookie sent"
+    });
+})
+
 
 
 module.exports=routes

@@ -1,6 +1,6 @@
 const express = require('express');
 const createAuthMiddleware = require('../auth/rbac');
-const { createOrderFnc ,getOrderByIdFnc ,getUserOrderFnc,cancelOrderFnc} = require('../controller/order.controller');
+const { createOrderFnc ,getOrderByIdFnc ,getUserOrderFnc,cancelOrderFnc ,updateAddressFnc ,getSellerOrderFnc} = require('../controller/order.controller');
 
 const route = express.Router()
 
@@ -11,5 +11,10 @@ route.post('/order',createAuthMiddleware(["user"]),createOrderFnc)
 route.get('/orders',createAuthMiddleware(["user"]),getUserOrderFnc)
 
 route.post('/order/:id/cancel',createAuthMiddleware(["user"]),cancelOrderFnc)
+
+route.post('/order/:id/address',createAuthMiddleware(["user"]),updateAddressFnc)
+
+route.get('/order/seller',createAuthMiddleware(["seller"]),getSellerOrderFnc)
+
 
 module.exports=route
