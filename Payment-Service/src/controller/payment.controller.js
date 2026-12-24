@@ -1,5 +1,7 @@
 const { default: axios } = require("axios");
-const {razorpay} = require("../service/Razorpay.service");
+const { razorpay } = require("../service/Razorpay.service");
+const PaymentModel = require("../model/payment.model");
+const { validateWebhookSignature } = require("razorpay/dist/utils/razorpay-utils");
 
 
 
@@ -26,38 +28,130 @@ const createOrderId = async (req, res) => {
                 userId: user.id
             });
         }
-           if (order.data.Order.status !== "PENDING") {
+        if (order.data.Order.status !== "PENDING") {
             return res.status(409).json({
                 message: "Payment cannot be initiated for this order.",
                 currentStatus: order.data.Order.status
             });
         }
-       
+        const existingPayment = await PaymentModel.findOne({
+            orderId: id,
+            userId: user.id,
+            status: {
+                $in: ["PENDING", "COMPLETED"]
+            }
+        });
+
+        if (existingPayment) {
+
+            if (existingPayment.status === "COMPLETED") {
+                return res.status(409).json({
+                    message: "Payment already completed."
+                });
+            }
+
+            return res.status(200).json({
+                message: "Payment order already exists.",
+                payment: existingPayment
+            });
+        }
+
         const options = {
             amount: Math.round(order.data.Order.totalPrice.amount * 100),
             currency: order.data.Order.totalPrice.currency,
             receipt: "receipt_" + Date.now()
         }
 
+
         const PaymetOrder = await razorpay.orders.create(options)
 
 
+        const paymentData = await PaymentModel.create({
+            userId: user.id,
+            orderId: id,
+            razorpayOrderId: PaymetOrder.id,
+            razorpayPaymentId: null,
+            signature: null,
+            amount: options.amount,
+            currency: "INR",
+            status: "PENDING",
+
+        })
+
         res.status(200).json({
-            message: "success",
-            order: order.data,
-            PaymetRes:PaymetOrder
+            message: "Payment order created successfully",
+            paymentData,
+            key: process.env.RAZORPAY_KEY_ID,
         })
 
     } catch (error) {
-       console.error(error);
+        console.error(error);
 
-    return res.status(500).json({
-        message: "Error from createOrderId",
-        error: error.error?.description ||
-               error.response?.data ||
-               error.message
-    });
+        return res.status(500).json({
+            message: "Error from createOrderId",
+            error: error.error?.description ||
+                error.response?.data ||
+                error.message
+        });
     }
 }
 
-module.exports = { createOrderId }
+const verifyOrderId = async (req, res) => {
+    try {
+        const user = req.user;
+        const token = req.cookies || req.headers.authorization
+        const {razorpay_payment_id,razorpay_order_id,razorpay_signature} = req.body || {};
+
+        const paymentInfo = await PaymentModel.findOne({
+            razorpayOrderId: razorpay_order_id
+        });
+
+        if(!paymentInfo){
+            return res.status(404).json({
+                message:"Payment record not found."
+            })
+        }
+         if (String(paymentInfo.userId) !== String(user.id)) {
+            return res.status(403).json({
+                message: "Forbidden: Invalid payment owner."
+            });
+        }
+        
+        const secret = process.env.RAZORPAY_KEY_SECRET
+        const body = razorpay_order_id + "|" + razorpay_payment_id;
+        const isValidSignature = validateWebhookSignature(body, razorpay_signature,secret)
+
+        if(isValidSignature){
+
+            const order = await axios.get(`http://localhost:3003/api/order/${paymentInfo.orderId}`, {
+            headers: {
+                authorization: `bearer ${token}`
+            }
+        })
+
+        if(!order){
+            return res.status(404).json({
+                message:"Order not found"
+            })
+        }
+
+            res.status(200).json({status:'ok'})
+            console.log("payment Verification successful")
+        }else{
+            res.status(400).json({status:"verification failed"})
+             console.log("payment verification failed ")
+        }
+
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            message: "Error from createOrderId",
+            error: error.error?.description ||
+                error.response?.data ||
+                error.message
+        });
+    }
+}
+
+module.exports = { createOrderId, verifyOrderId }

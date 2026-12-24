@@ -45,6 +45,6 @@ const PaymentSchema = new mongoose.Schema({
     timestamps: true
 });
 
-const Payment = mongoose.model("Payment", PaymentSchema);
+const PaymentModel = mongoose.model("Payment", PaymentSchema);
 
-module.exports = Payment;
+module.exports = PaymentModel;

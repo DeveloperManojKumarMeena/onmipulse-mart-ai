@@ -22,4 +22,6 @@ routes.patch('/updateProduct/:id',createAuthMiddleware(["admin","seller"]),Produ
 routes.delete('/deleteProduct/:id',createAuthMiddleware(["admin","seller"]),ProductController.deleteProductFnc)
 
 routes.get('/sellerAllProducts',createAuthMiddleware(["admin","seller"]),ProductController.sellerAllProductFnc)
+
+
 module.exports=routes;

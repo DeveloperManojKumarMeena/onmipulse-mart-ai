@@ -296,4 +296,11 @@ const getSellerOrderFnc = async (req, res) => {
     }
 }
 
-module.exports = { createOrderFnc, getOrderByIdFnc, getUserOrderFnc, cancelOrderFnc, updateAddressFnc ,getSellerOrderFnc}
+const updateStatusFnc =async(req,res)=>{
+    const orderId = req.params.id;
+    const newStatus = req.body.status;
+    const user = req.user;
+    
+}
+
+module.exports = { createOrderFnc, getOrderByIdFnc, getUserOrderFnc, cancelOrderFnc, updateAddressFnc ,getSellerOrderFnc,updateStatusFnc}

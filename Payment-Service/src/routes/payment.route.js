@@ -1,9 +1,9 @@
 const express = require('express');
 const createAuthMiddleware = require('../auth/rbac');
-const { createOrderId } = require('../controller/payment.controller');
+const { createOrderId, verifyOrderId } = require('../controller/payment.controller');
 
 const router = express.Router();
 
-router.post('/createPayment/:id',createAuthMiddleware(["user"]),createOrderId)
-
+router.post('/Payment/create/:id',createAuthMiddleware(["user"]),createOrderId)
+router.post('/payment/verify',createAuthMiddleware(["user"]),verifyOrderId)
 module.exports = router;
