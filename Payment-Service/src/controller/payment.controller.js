@@ -123,19 +123,14 @@ const verifyOrderId = async (req, res) => {
 
         if(isValidSignature){
 
-            const order = await axios.get(`http://localhost:3003/api/order/${paymentInfo.orderId}`, {
-            headers: {
-                authorization: `bearer ${token}`
-            }
-        })
+            paymentInfo.razorpayPaymentId = razorpay_payment_id
+            paymentInfo.status="COMPLETED"
+            paymentInfo.signature=razorpay_signature
 
-        if(!order){
-            return res.status(404).json({
-                message:"Order not found"
-            })
-        }
+            await paymentInfo.save()
 
-            res.status(200).json({status:'ok'})
+
+            res.status(200).json({status:'ok',paymentInfo})
             console.log("payment Verification successful")
         }else{
             res.status(400).json({status:"verification failed"})

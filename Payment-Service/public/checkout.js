@@ -11,13 +11,14 @@ payButton.addEventListener("click", async () => {
     }
 
     payButton.disabled = true;
+  
 
     try {
 
         // Step 1: Call Payment-Service API
 
         const response = await fetch(
-            `/api/Payment/create/${orderId}`,
+            `http://localhost:3004/api/Payment/create/${orderId}`,
             {
                 method: "POST",
                 credentials: "include"
@@ -25,6 +26,7 @@ payButton.addEventListener("click", async () => {
         );
 
         const data = await response.json();
+        
 
         if (!response.ok) {
             throw new Error(data.message || "Payment initiation failed");
