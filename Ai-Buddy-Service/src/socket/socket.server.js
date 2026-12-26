@@ -1,6 +1,7 @@
 const { Server } = require("socket.io");
 const cookie = require("cookie");
 const jwt = require("jsonwebtoken");
+const agent = require("../agent/agent");
 
 const SocketServer = (httpserver) => {
 
@@ -30,6 +31,7 @@ const SocketServer = (httpserver) => {
             );
 
             socket.user = decoded;
+            socket.token = token
 
             next();
 
@@ -42,7 +44,22 @@ const SocketServer = (httpserver) => {
     });
 
     io.on("connection", (socket) => {
-        console.log("socket connection setup");
+      
+        console.log("socket connected success");
+
+        socket.on('message',async (data)=>{
+            const agentResponse = await agent.invoke({
+               messages:[
+                { role : "user",
+                content: data}
+               ]
+            },{
+                metadata: {
+                    token : socket.token
+                }
+            })
+            console.log(agentResponse)
+        })
     });
 
     return io;
