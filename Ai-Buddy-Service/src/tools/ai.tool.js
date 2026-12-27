@@ -30,6 +30,7 @@ const searchProduct = tool(
 
 const addProductToCart = tool(
     async ({ productId, qty = 1 }, config) => {
+        console.log("tools cart node called")
         try {
             const token = config?.configurable?.token;
             const response = await axios.post(

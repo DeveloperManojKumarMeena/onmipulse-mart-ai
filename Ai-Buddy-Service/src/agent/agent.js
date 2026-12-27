@@ -1,15 +1,18 @@
-const { StateGraph, MessagesAnnotation, END } = require("@langchain/langgraph");
+const { StateGraph, MessagesAnnotation, END, MemorySaver } = require("@langchain/langgraph");
 const { ChatGoogleGenerativeAI } = require("@langchain/google-genai");
 const { ToolMessage } = require("@langchain/core/messages");
 const tools = require("../tools/ai.tool.js");
 
 const model = new ChatGoogleGenerativeAI({
-    model: "gemini-3.5-flash-lite", // या जो मॉडल वर्ज़न आपकी API सपोर्ट करती हो
+    model: "gemini-3.5-flash-lite",
     temperature: 0.5,
 });
 
-// टूल्स को मॉडल के साथ सही तरीके से बाइंड करें
+// टूल्स को मॉडल के साथ बाइंड करें
 const modelWithTools = model.bindTools([tools.searchProduct, tools.addProductToCart]);
+
+// मेमोरी सेवर (checkpointer) बनाएँ
+const checkpointer = new MemorySaver();
 
 const graph = new StateGraph(MessagesAnnotation)
     .addNode("tools", async (state, config) => {
@@ -36,12 +39,11 @@ const graph = new StateGraph(MessagesAnnotation)
                 return new ToolMessage({
                     content: typeof toolResult === "string" ? toolResult : JSON.stringify(toolResult),
                     name: call.name,
-                    tool_call_id: call.id, // यह बहुत ज़रूरी है
+                    tool_call_id: call.id,
                 });
             })
         );
 
-        // MessagesAnnotation अपने आप इन्हें जोड़ देगा
         return { messages: toolCallResults };
     })
     .addNode("chat", async (state) => {
@@ -55,11 +57,12 @@ const graph = new StateGraph(MessagesAnnotation)
         if (lastMessage.tool_calls && lastMessage.tool_calls.length > 0) {
             return "tools";
         } else {
-            return END; // इसका मतलब "__end__" होता है
+            return END;
         }
     })
     .addEdge("tools", "chat");
 
-const agent = graph.compile();
+// compile करते समय checkpointer पास करें
+const agent = graph.compile({ checkpointer });
 
 module.exports = agent;

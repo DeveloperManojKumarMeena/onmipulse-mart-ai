@@ -47,10 +47,6 @@ const SocketServer = (httpserver) => {
 
         socket.on("message", async (data) => {
             try {
-                console.log("1. Message Received:", data);
-                console.log("2. Agent Starting...");
-
-                // stream() की जगह invoke() का इस्तेमाल करें ताकि सीधे messages मिल सकें
                 const agentResponse = await agent.invoke(
                     {
                         messages: [
@@ -63,17 +59,16 @@ const SocketServer = (httpserver) => {
                     {
                         configurable: {
                             token: socket.token,
+                            thread_id: socket.user?.id || socket.id, // यही लाइन मिसिंग थी
                         },
                     }
                 );
-
-                console.log("3. Agent Completed!");
 
                 const lastMessage =
                     agentResponse.messages[agentResponse.messages.length - 1];
 
                 socket.emit("message", lastMessage.content);
-                console.log("4. Response Sent!");
+                
             } catch (error) {
                 console.error("Agent Error:", error);
                 socket.emit("message", "Sorry, कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।");

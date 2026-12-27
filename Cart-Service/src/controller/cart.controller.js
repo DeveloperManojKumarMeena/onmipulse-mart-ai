@@ -2,7 +2,7 @@ const cartModel = require("../model/cart.model");
 
 const addToCartFnc = async (req, res) => {
     try {
-        const { productId, qty } = req.body;
+        const { productId, qty=1 } = req.body;
         const userId = req.user.id;
 
         let Cart = await cartModel.findOne({ user: userId });
