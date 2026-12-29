@@ -1,9 +1,12 @@
 require('dotenv').config();
 const app = require("./src/app");
 const { connectToRabbitMq } = require('./src/broker/broker');
+const { raperFnc } = require('./src/broker/listners');
 const ConnectedToDb = require('./src/db/db');
 
-connectToRabbitMq()
+connectToRabbitMq().then(()=>{
+    raperFnc()
+})
 ConnectedToDb()
 
 app.listen(3006,()=>{

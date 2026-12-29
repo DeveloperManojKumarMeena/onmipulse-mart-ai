@@ -1,7 +1,8 @@
 const userModel = require("../model/user.model");
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
-const redis = require('../db/redis')
+const redis = require('../db/redis');
+const { publishToQueue } = require("../broker/broker");
 
 
 
@@ -23,6 +24,13 @@ const registerFnc = async (req, res) => {
         const hashPassword = await bcrypt.hash(password, 10);
 
         const user = await userModel.create({ userName, email, password: hashPassword, fullName: { firstName, lastName }, role })
+
+        await publishToQueue('AUTH_NOTIFICATION.USER_CREATED',{
+            id: user._id,
+            username:user.userName,
+            email:user.email,
+            fullName:user.fullName
+        })
 
         const token = jwt.sign({
             id: user._id,
