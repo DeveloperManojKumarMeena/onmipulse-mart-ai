@@ -1,4 +1,3 @@
-require('dotenv').config();
 const nodemailer = require('nodemailer');
 
 const transporter = nodemailer.createTransport({
@@ -35,6 +34,4 @@ const sendEmail = async (to, subject, text, html) => {
     }
 };
 
-//testing 
-
-
+module.exports={sendEmail,transporter}
