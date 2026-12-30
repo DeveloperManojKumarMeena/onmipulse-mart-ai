@@ -2,6 +2,7 @@ const { default: axios } = require("axios");
 const { razorpay } = require("../service/Razorpay.service");
 const PaymentModel = require("../model/payment.model");
 const { validateWebhookSignature } = require("razorpay/dist/utils/razorpay-utils");
+const { publishToQueue } = require("../broker/broker");
 
 
 
@@ -100,41 +101,60 @@ const verifyOrderId = async (req, res) => {
     try {
         const user = req.user;
         const token = req.cookies || req.headers.authorization
-        const {razorpay_payment_id,razorpay_order_id,razorpay_signature} = req.body || {};
+        const { razorpay_payment_id, razorpay_order_id, razorpay_signature } = req.body || {};
 
         const paymentInfo = await PaymentModel.findOne({
             razorpayOrderId: razorpay_order_id
         });
 
-        if(!paymentInfo){
+        if (!paymentInfo) {
             return res.status(404).json({
-                message:"Payment record not found."
+                message: "Payment record not found."
             })
         }
-         if (String(paymentInfo.userId) !== String(user.id)) {
+        if (String(paymentInfo.userId) !== String(user.id)) {
             return res.status(403).json({
                 message: "Forbidden: Invalid payment owner."
             });
         }
-        
+
         const secret = process.env.RAZORPAY_KEY_SECRET
         const body = razorpay_order_id + "|" + razorpay_payment_id;
-        const isValidSignature = validateWebhookSignature(body, razorpay_signature,secret)
+        const isValidSignature = validateWebhookSignature(body, razorpay_signature, secret)
 
-        if(isValidSignature){
+        if (isValidSignature) {
 
             paymentInfo.razorpayPaymentId = razorpay_payment_id
-            paymentInfo.status="COMPLETED"
-            paymentInfo.signature=razorpay_signature
+            paymentInfo.status = "COMPLETED"
+            paymentInfo.signature = razorpay_signature
 
             await paymentInfo.save()
 
 
-            res.status(200).json({status:'ok',paymentInfo})
+            res.status(200).json({ status: 'ok', paymentInfo })
             console.log("payment Verification successful")
-        }else{
-            res.status(400).json({status:"verification failed"})
-             console.log("payment verification failed ")
+
+            publishToQueue("Payment-Notification.Success", {
+                userName: req.user.fullName,
+                amount: paymentInfo.amount,
+                currency: paymentInfo.currency,
+                paymentId: paymentInfo.razorpayOrderId,
+                orderId: paymentInfo.orderId,
+                status: paymentInfo.status
+            })
+
+        } else {
+            res.status(400).json({ status: "verification failed" })
+            console.log("payment verification failed ")
+
+            publishToQueue("Payment-Notification.Failed", {
+                userName: req.user.fullName,
+                amount: paymentInfo.amount,
+                currency: paymentInfo.currency,
+                paymentId: paymentInfo.razorpayOrderId,
+                orderId: paymentInfo.orderId,
+                status: paymentInfo.status
+            })
         }
 
     } catch (error) {
