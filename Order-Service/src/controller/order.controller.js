@@ -1,6 +1,7 @@
 const { default: axios } = require("axios");
 const { header } = require("express-validator");
 const orderModel = require("../model/order.model");
+const { publishToQueue } = require("../broker/broker");
 
 const createOrderFnc = async (req, res) => {
     try {
@@ -73,7 +74,8 @@ const createOrderFnc = async (req, res) => {
             shippingAddress: shippingAddress.shippingAddress
         });
 
-
+        await publishToQueue("SellerDashboard.OrderCreate",FinalOrder)
+        
 
         res.status(200).json({
             message: "Place Order Success",

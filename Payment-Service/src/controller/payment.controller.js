@@ -134,14 +134,17 @@ const verifyOrderId = async (req, res) => {
             res.status(200).json({ status: 'ok', paymentInfo })
             console.log("payment Verification successful")
 
-            publishToQueue("Payment-Notification.Success", {
-                userName: req.user.fullName,
-                amount: paymentInfo.amount,
-                currency: paymentInfo.currency,
-                paymentId: paymentInfo.razorpayOrderId,
-                orderId: paymentInfo.orderId,
-                status: paymentInfo.status
-            })
+            Promise.all([
+                publishToQueue("Payment-Notification.Success", {
+                    userName: req.user.fullName,
+                    amount: paymentInfo.amount,
+                    currency: paymentInfo.currency,
+                    paymentId: paymentInfo.razorpayOrderId,
+                    orderId: paymentInfo.orderId,
+                    status: paymentInfo.status
+                }),
+                publishToQueue("SellerDashboard.Payment", paymentInfo)
+            ])
 
         } else {
             res.status(400).json({ status: "verification failed" })
@@ -155,6 +158,8 @@ const verifyOrderId = async (req, res) => {
                 orderId: paymentInfo.orderId,
                 status: paymentInfo.status
             })
+
+
         }
 
     } catch (error) {

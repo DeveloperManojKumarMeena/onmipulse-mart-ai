@@ -25,12 +25,15 @@ const registerFnc = async (req, res) => {
 
         const user = await userModel.create({ userName, email, password: hashPassword, fullName: { firstName, lastName }, role })
 
-        await publishToQueue('AUTH_NOTIFICATION.USER_CREATED',{
+    await Promise.all([
+        publishToQueue('AUTH_NOTIFICATION.USER_CREATED',{
             id: user._id,
             username:user.userName,
             email:user.email,
             fullName:user.fullName
-        })
+        }),
+        publishToQueue('SellerDashboard.USER_CREATED',user)
+    ]); 
 
         const token = jwt.sign({
             id: user._id,

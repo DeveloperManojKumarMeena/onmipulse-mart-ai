@@ -1,6 +1,7 @@
 const { default: mongoose } = require("mongoose");
 const productModel = require("../models/product.model");
 const { deleteImages } = require("../services/imagekit");
+const { publishToQueue } = require("../broker/broker");
 
 const addProductFnc = async (req, res) => {
     const productImages = req.imageData
@@ -24,9 +25,10 @@ const addProductFnc = async (req, res) => {
 
     })
 
+    await publishToQueue("SellerDashboard.ProductCreated",product)
 
     return res.status(201).json({
-        message: "product added sucess in controller",
+        message: "product added success",
         product
     })
 }
