@@ -15,5 +15,8 @@ app.use(cors({
     credentials: true
 }));
 app.use('/api/auth',routes)
+app.use('/',(req, res) => {
+    res.status(200).json({ message: 'Auth Service is running successfully!' });
+});
 
 module.exports = app;

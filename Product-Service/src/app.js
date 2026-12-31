@@ -9,5 +9,9 @@ app.use(cookieParser());
 
 app.use('/api/',routes)
 
+app.get('/',(req, res) => {
+    res.status(200).json({ message: 'Product Service is running successfully!' });
+});
+
 
 module.exports = app;

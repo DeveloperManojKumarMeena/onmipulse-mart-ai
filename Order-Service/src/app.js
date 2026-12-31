@@ -16,6 +16,10 @@ app.use(
 
 app.use('/api', route);
 
+app.get('/',(req, res) => {
+    res.status(200).json({ message: 'Order Service is running successfully!' });
+});
+
 
 
 module.exports = app;

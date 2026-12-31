@@ -18,6 +18,10 @@ app.use(cookieParser());
 
 app.use('/api/', router);
 
+app.get('/', (req, res) => {
+    res.status(200).json({ message: 'Payment Service is running successfully!' });
+});
+
 app.use(
     express.static(
         path.join(__dirname, "../public")

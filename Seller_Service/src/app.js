@@ -7,4 +7,8 @@ app.use(express.json());
 app.use(cookieParser());
 app.use('/api/seller', router);
 
+app.get('/',(req, res) => {
+    res.status(200).json({ message: 'Seller Service is running successfully!' });
+});
+
 module.exports = app;
